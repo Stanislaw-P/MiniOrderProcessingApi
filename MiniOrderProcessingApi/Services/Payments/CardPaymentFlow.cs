@@ -1,4 +1,3 @@
-using System;
 using MiniOrderProcessingApi.Interfaces;
 
 namespace MiniOrderProcessingApi.Services.Payments;
@@ -7,6 +6,7 @@ public class CardPaymentFlow : PaymentFlow
 {
     protected override IPaymentProcessor CreateProcessor()
     {
-        return new CardPaymentProcessor();
+        var gateway = new FakeCardGateway(responseCode: 0);
+        return new CardPaymentProcessor(gateway);
     }
 }
