@@ -1,6 +1,6 @@
 using MiniOrderProcessingApi.Interfaces;
 
-namespace MiniOrderProcessingApi.Services
+namespace MiniOrderProcessingApi.Services.Discounts
 {
     public class NoDiscountStrategy : IDiscountStrategy
     {

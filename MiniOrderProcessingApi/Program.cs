@@ -4,7 +4,8 @@ using MiniOrderProcessingApi.DTO;
 using MiniOrderProcessingApi.Interfaces;
 using MiniOrderProcessingApi.Models;
 using MiniOrderProcessingApi.Repositories;
-using MiniOrderProcessingApi.Services;
+using MiniOrderProcessingApi.Services.Discounts;
+using MiniOrderProcessingApi.Services.Payments;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -27,11 +28,11 @@ if (app.Environment.IsDevelopment())
 app.MapGet("/", () => "Mini Order Processing API");
 
 
-app.MapGet("/orders/{id}", Results<NotFound, Ok<OrderDto>> (Guid id, IOrderRepository orderRepository) =>
+app.MapGet("/orders/{id}", (Guid id, IOrderRepository orderRepository) =>
 {
     var existingOrder = orderRepository.GetById(id);
-    if (existingOrder == null)
-        return TypedResults.NotFound();
+    if (existingOrder is null)
+        return Results.NotFound();
 
     var orderResult = new OrderDto
     {
@@ -39,7 +40,7 @@ app.MapGet("/orders/{id}", Results<NotFound, Ok<OrderDto>> (Guid id, IOrderRepos
         ProductName = existingOrder.ProductName
     };
 
-    return TypedResults.Ok(orderResult);
+    return Results.Ok(orderResult);
 })
 .WithName("GetOrderById");
 
@@ -78,5 +79,26 @@ app.MapPost("/orders/quote", (QuoteDto quote, IEnumerable<IDiscountStrategy> str
 })
 .Produces(StatusCodes.Status200OK)
 .Produces(StatusCodes.Status400BadRequest);
+
+app.MapPost("/orders/{id}/pay", (Guid id, PayOrderDto request, IOrderRepository orderRepository) =>
+{
+    var existingOrder = orderRepository.GetById(id);
+    if (existingOrder is null)
+        return Results.NotFound();
+
+    PaymentFlow? paymentFlow = request.Method switch
+    {
+        "card" => new CardPaymentFlow(),
+        "bankTransfer" => new BankTransferPaymentFlow(),
+        _ => null
+    };
+
+    if (paymentFlow is null)
+        return Results.BadRequest();
+
+    var result = paymentFlow.Pay(id);
+
+    return Results.Ok(result);
+});
 
 app.Run();
