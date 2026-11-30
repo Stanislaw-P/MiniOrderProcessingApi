@@ -80,7 +80,11 @@ app.MapPost("/orders/quote", (QuoteDto quote, IEnumerable<IDiscountStrategy> str
 .Produces(StatusCodes.Status200OK)
 .Produces(StatusCodes.Status400BadRequest);
 
-app.MapPost("/orders/{id}/pay", (Guid id, PayOrderDto request, IOrderRepository orderRepository) =>
+app.MapPost("/orders/{id}/pay", (
+    Guid id,
+    PayOrderDto request,
+    IOrderRepository orderRepository,
+    ILogger<LoggingPaymentProcessor> paymentLogger) =>
 {
     var existingOrder = orderRepository.GetById(id);
     if (existingOrder is null)
@@ -88,7 +92,7 @@ app.MapPost("/orders/{id}/pay", (Guid id, PayOrderDto request, IOrderRepository 
 
     PaymentFlow? paymentFlow = request.Method switch
     {
-        "card" => new CardPaymentFlow(),
+        "card" => new CardPaymentFlow(paymentLogger),
         "bankTransfer" => new BankTransferPaymentFlow(),
         _ => null
     };
